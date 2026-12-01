@@ -13,6 +13,7 @@ description: File a GitHub issue on Ian's behalf. Use whenever asked to create, 
 - Start the body with the AI-authorship note, exactly as in the example below. No "(Claude Code)" or other variants.
 - Refer to Ian as `@iwahbe`, never by name.
 - Verify the repro before filing. Ask before filing if the target repo is ambiguous.
+- After filing an issue, memorize (MCP) the context behind the issue.
 
 ## Model issue
 

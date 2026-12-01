@@ -18,13 +18,18 @@ one candidate, ask me which.
 Check it out **in the current repo, no worktree**:
 
 ```sh
-gh pr checkout <n>
+git fetch origin <branch>
+git checkout <branch>
 git reset --hard origin/<branch>
 ```
 
-The `reset` is required: a local branch of the same name may already exist and
-be stale, and you must start from exactly what the PR contains. Assign the PR
-to me if it's unassigned.
+Do not use `gh pr checkout`: it fast-forwards, so it fails with "Not possible to
+fast-forward" when a local branch of the same name has diverged. The `reset` is
+required: a local branch of the same name may already exist and be stale, and
+you must start from exactly what the PR contains. Before the reset, list the
+local-only commits (`git log origin/<branch>..HEAD`) and confirm that the
+default branch already contains their content. Assign the PR to me if it's
+unassigned.
 
 The upgrade is pinned here:
 

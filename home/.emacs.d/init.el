@@ -486,9 +486,11 @@ Other currently loaded themes are disabled."
   ;; Disable previous themes
   (mapc #'disable-theme (cdr custom-enabled-themes)))
 
-(elpaca (moe-theme :host github :repo "kuanyui/moe-theme.el")
-  (setq i/default-themes '((light . moe-light)
-                           (dark  . moe-dark))))
+;; `iwahbe-light' and `iwahbe-dark' (lisp/theme.el) derive from `modus-themes' 5. The
+;; `modus-themes' that Emacs 30 bundles is too old, so install the upstream package.
+(elpaca (modus-themes :host github :repo "protesilaos/modus-themes")
+  (setq i/default-themes '((light . modus-operandi)
+                             (dark  . modus-vivendi))))
 
 ;; Mac has a concept of light and dark mode at the system level. Emacs can be built with
 ;; hooks to support system appearance change. I want use these hooks when available.
@@ -626,7 +628,7 @@ to directory DIR."
   "C-f" #'consult-find
   "g" #'consult-ripgrep
   "v" #'magit
-  "t" #'eat-project
+  "t" #'ghostel-project
   "r" #'i/project-switch-to-most-recent
   "p" #'i/project-switch-project
   "n" #'i/org-project-notes)
@@ -1375,74 +1377,16 @@ Unlike `i/org-global-map', these keys are only accessible in an
 
 ;;; Terminal Emulation
 
-;; Experiment, lets try `eat' (Emulate A Terminal) out. At minimum, it has the best
-;; acronym.
-;;
-;; If zsh isn't working, make sure we have called `eat-compile-terminfo'.
-(elpaca eat
-  (with-eval-after-load 'project
-    (defalias 'project-shell 'eat-project))
-  (add-hook 'eat-mode-hook
-            (lambda ()
-              (i/server-ensure)
-              (make-local-variable 'process-environment)
-              (push (concat "EMACS_SOCKET_NAME=" server-name) process-environment)))
-  (require 'claudes)
-  (claudes-setup-eat)
-  (setq eat-kill-buffer-on-exit t
-        eat-enable-shell-prompt-annotation nil
-        eat-enable-shell-command-history nil)
+(defun i/term-emulation--setup ()
+  (i/server-ensure)
+  (make-local-variable 'process-environment)
+  (push (concat "EMACS_SOCKET_NAME=" server-name) process-environment))
 
-  ;; We ensure that `eat' buffers are cleaned up when they are a part of a project by
-  ;; adding them to `project-kill-buffers'.
-  (with-eval-after-load 'project
-    (add-to-list 'project-kill-buffer-conditions
-	         '(and
-	           (derived-mode . eat-mode)
-	           "^\\*.*-eat\\*$"))))
-
-;; There are quite a few different terminal emulators for Emacs, from the built in `term'
-;; to the fully Emacs Lisp based shell `eshell'. I prefer
-;; https://github.com/akermu/emacs-libvterm (`vterm'), an Emacs integration of the
-;; https://launchpad.net/libvterm C99 library. It acts as a fully function unconstrained
-;; terminal, just like Termnial.app or https://github.com/alacritty/alacritty.
-(elpaca vterm
-  (setq vterm-max-scrollback 10000)
-  (with-eval-after-load 'project
-    ;; We ensure that `vterm' buffers are cleaned up when they are a part of a project by
-    ;; adding them to `project-kill-buffers'.
-    (add-to-list 'project-kill-buffer-conditions
-	         '(and
-	           (derived-mode . vterm-mode)
-	           "^\\*vterm<.*>\\*$")))
-  (i/advise-once #'vterm :before
-                 (lambda (&rest _)
-                   ;; `vterm' is capable of running Emacs recursively, but exiting is
-                   ;; hard. To solve this problem, I have aliased "emacs" to "emacsclient"
-                   ;; in "home/.zshrc" when [[ "$INSIDE_EMACS" = "vterm" ]]:
-                   ;;
-                   ;;     alias emacs='emacsclient --quiet'
-                   ;;
-                   ;; To ensure that the client accesses the instance of Emacs that is
-                   ;; hosting `vterm', we need to ensure that the server is running and
-                   ;; that we set EMACS_SOCKET_NAME to the server name.
-                   ;;
-                   ;; See
-                   ;; https://www.gnu.org/software/emacs/manual/html_node/emacs/emacsclient-Options.html
-                   ;; for details.
-                   (i/server-ensure)
-                   (push (concat "EMACS_SOCKET_NAME=" server-name) vterm-environment))))
-
-(defun i/project-vterm (&optional arg)
-  "A project aware invocation of `vterm'.
-ARG is passed to `vterm' without processing."
-  (interactive)
-  (defvar vterm-buffer-name)
-  (if-let ((project (project-current)))
-      (let ((default-directory (project-root project))
-	    (vterm-buffer-name (concat "*vterm<" (project-name project) ">*")))
-	(vterm arg))
-    (vterm arg)))
+(elpaca ghostel
+  (add-hook 'ghostel-mode-hook #'i/term-emulation--setup)
+  (setq ghostel-kill-buffer-on-exit t
+        ghostel-enable-url-detection t
+        ghostel-enable-file-detection t))
 
 
 
@@ -1786,10 +1730,20 @@ to have a custom comment insertion function."
 
 
 
+;;; Checkers
+
+(define-derived-mode checkers-mode prog-mode "Checkers")
+(add-to-list 'auto-mode-alist '("\\.ck\\'" . checkers-mode))
+(i/lsp-declare checkers-mode :program ("~/Projects/checkers/target/release/checkers" "lsp"))
+
+
+
 ;;; Lisp
 
 (add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
 (require 'recase)
+
+
 
 ;;; Pulumi
 

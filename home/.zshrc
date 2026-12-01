@@ -165,8 +165,30 @@ if exe_exists mise; then
 fi
 
 if exe_exists claude; then
-    alias bclaude='b=$(git rev-parse --abbrev-ref origin/HEAD); git checkout "${b##*/}" && git pull && claude'
+    alias bclaude='git pd && claude'
 fi
+
+# bar - BuildAndRun
+#
+# $1 should be the path of the binary you want to have built, then ran. Remaining args
+# will be passed to the binary.
+function bar {
+    if (( $# < 1 )); then
+        print -u2 "usage: bar <binary> [args...]"
+        return 1
+    fi
+    # The binary does not have to exist before the build, so do not resolve the path on
+    # disk.
+    local bin=${1:a} dir=${1:a:h}
+    while [[ ! -f $dir/Makefile ]]; do
+        if [[ $dir == / ]]; then
+            print -u2 "bar: no enclosing Makefile for $bin"
+            return 1
+        fi
+        dir=${dir:h}
+    done
+    make -C "$dir" "${bin#"${dir%/}"/}" && $bin "${@:2}"
+}
 
 # Terminal side configuration for libvterm.
 if [[ -v EMACS_SOCKET_NAME ]]; then

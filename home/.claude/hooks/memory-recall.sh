@@ -1,7 +1,8 @@
 #!/bin/bash
-# UserPromptSubmit hook: search the memory MCP server with the prompt and
-# inject relevant notes as context. Fail-open: any error exits 0 with no
-# output — recall must never block a prompt.
+# UserPromptSubmit hook: search the memory MCP server with the prompt (the
+# server judges the hits of a prompt-length query for relevance) and inject
+# the notes as context. Fail-open: any error exits 0 with no output — recall
+# must never block a prompt.
 #
 # MEMORY_RECALL_URL overrides the server (e.g. http://localhost:8100/memory
 # for testing against a local instance, which needs no Access token).
@@ -38,7 +39,7 @@ esac
 HITS=$(jq -n --arg q "$PROMPT" --arg p "$PROJECT" \
   '{jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"search_notes",
     arguments:{query:$q,tags:{project:$p},limit:5}}}' |
-  curl -sf --max-time 5 "$URL" ${AUTH[@]+"${AUTH[@]}"} \
+  curl -sf --max-time 8 "$URL" ${AUTH[@]+"${AUTH[@]}"} \
     -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' \
     --data-binary @- |

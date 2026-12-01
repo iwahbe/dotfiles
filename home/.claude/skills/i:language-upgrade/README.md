@@ -22,6 +22,9 @@ the skill text reaches the model, so the model only ever sees resolved values
 and never learns there is a lookup at all. That is deliberate: the agent should
 be reading the *content*, not reverse-engineering the skill.
 
+Values that git already knows are interpolated from git directly, not stored in
+the JSON. The base branch comes from `git symbolic-ref refs/remotes/origin/HEAD`.
+
 `language-upgrade-ref.sh` derives `owner/repo` from `git remote get-url origin`
 and indexes into `language-upgrade-refs.json`. It always exits 0 — a missing
 repo or key is reported as readable text so a broken lookup degrades to a
